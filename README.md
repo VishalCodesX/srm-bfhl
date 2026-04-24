@@ -5,8 +5,8 @@ This project hosts both pieces on Vercel:
 - Frontend: `/` (single-page UI in `public/index.html`)
 
 ## Live URLs
-- API: `<your-vercel-url>/bfhl`
-- Frontend: `<your-vercel-url>/`
+- API: `https://srm-bfhl-alpha.vercel.app/bfhl`
+- Frontend: `https://srm-bfhl-alpha.vercel.app/`
 
 ## Local Development
 
@@ -54,10 +54,56 @@ By default, Vercel dev runs on `http://localhost:3000`.
 ## cURL Example
 
 ```bash
-curl -X POST https://your-project.vercel.app/bfhl \
+curl -X POST https://srm-bfhl-alpha.vercel.app/bfhl \
   -H "Content-Type: application/json" \
   -d '{"data":["A->B","A->C","B->D","C->E","E->F","X->Y","Y->Z","Z->X","P->Q","Q->R","G->H","G->H","G->I","hello","1->2","A->"]}'
 ```
+
+## Verification Checklist (24 Apr 2026)
+
+All challenge-critical backend requirements were verified against the live deployment.
+
+### 1) API responds to `POST /bfhl`
+- Verified with `curl -X POST https://srm-bfhl-alpha.vercel.app/bfhl ...`
+- Result: `HTTP/2 200`
+- Response includes required fields: `user_id`, `email_id`, `college_roll_number`, `hierarchies`, `invalid_entries`, `duplicate_edges`, `summary`
+
+### 2) CORS is enabled for cross-origin evaluator calls
+- Verified using preflight request:
+
+```bash
+curl -i -X OPTIONS 'https://srm-bfhl-alpha.vercel.app/bfhl' \
+  -H 'Origin: https://example.com' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: Content-Type'
+```
+
+- Result: `HTTP/2 200`
+- Headers present:
+  - `Access-Control-Allow-Origin: *`
+  - `Access-Control-Allow-Methods: POST,OPTIONS`
+  - `Access-Control-Allow-Headers: Content-Type`
+
+### 3) Route accepts `POST` with `Content-Type: application/json`
+- Verified with JSON body and header `Content-Type: application/json`
+- Result: `HTTP/2 200`
+
+### 4) Under 3 seconds for up to 50 nodes
+- Tested with a 50-entry payload for 5 runs.
+- Results:
+  - `run=1 status=200 total=0.347529s`
+  - `run=2 status=200 total=0.311899s`
+  - `run=3 status=200 total=0.309104s`
+  - `run=4 status=200 total=0.317462s`
+  - `run=5 status=200 total=0.312500s`
+- Conclusion: pass (all runs well below 3 seconds).
+
+### 5) Response is not hardcoded
+- Verified by sending multiple different payloads and observing different computed outputs.
+- Example checks used:
+  - Payload A: `{"data":["A->B","A->C","B->D"]}`
+  - Payload B: `{"data":["M->N","N->O","O->M","P->Q","P->Q","hello","Q->R"]}`
+- Result: output changes correctly with input (tree/cycle/invalid/duplicate behavior differs per payload).
 
 ## Notes
 - CORS is enabled on the API route.
